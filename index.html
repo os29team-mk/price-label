@@ -53,9 +53,7 @@
   .btn-del { background: none; color: #8c959f; font-size: 20px; padding: 4px 8px; line-height: 1; }
   .btn-del:hover { color: #b8312f; }
 
-  #reader { width: 100%; margin-top: 12px; }
-  #reader:empty { display: none; }
-  #reader video { border-radius: 3px; }
+  #reader { width: 100%; margin-top: 10px; border-radius: 3px; overflow: hidden; }
 
   /* ---------- List ---------- */
   #count { font-weight: 600; color: #1f2328; text-transform: none; letter-spacing: 0; }
@@ -257,7 +255,7 @@
 
   $('btnScan').addEventListener('click', function () {
     if (scanner) { stopScan(); return; }
-    if (typeof Html5Qrcode === 'undefined') { toast('โหลดตัวสแกนไม่สำเร็จ ตรวจสอบอินเทอร์เน็ต', true); return; }
+    if (typeof Html5Qrcode === 'undefined') { toast('โหลดตัวสแกนไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วรีเฟรชหน้า', true); return; }
     if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       toast('เบราว์เซอร์นี้เปิดกล้องไม่ได้ ให้เปิดลิงก์ใน Chrome หรือ Safari', true); return;
     }
@@ -276,7 +274,7 @@
     ).catch(function (err) {
       stopScan();
       var m = String(err && (err.name || err.message || err));
-      var why = /NotAllowed|Permission/i.test(m) ? 'ไม่ได้อนุญาตให้ใช้กล้อง (แตะรูปกุญแจหน้าลิงก์ แล้วอนุญาตกล้อง)'
+      var why = /NotAllowed|Permission/i.test(m) ? 'ไม่ได้อนุญาตให้ใช้กล้อง (แตะไอคอนหน้าลิงก์ แล้วอนุญาตกล้อง)'
               : /NotFound|Overconstrained|not found/i.test(m) ? 'ไม่พบกล้องในเครื่องนี้'
               : /NotReadable|Could not start/i.test(m) ? 'กล้องถูกแอปอื่นใช้อยู่' : m;
       toast('เปิดกล้องไม่ได้: ' + why, true);
