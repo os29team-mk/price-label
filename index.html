@@ -2,129 +2,234 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="theme-color" content="#b8312f">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b42318">
 <title>Rail Card Request</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <style>
-  * { box-sizing: border-box; }
-  html, body { margin: 0; background: #eef0f3; color: #1f2328; }
-  body { font-family: "Segoe UI", Roboto, "Noto Sans Thai", Tahoma, sans-serif; font-size: 16px; }
-
-  /* ---------- Header ---------- */
-  header {
-    background: linear-gradient(180deg, #c8403b 0%, #a92b28 100%);
-    color: #fff; padding: 14px 16px 12px; border-bottom: 3px solid #7f1d1b;
+  :root {
+    --brand: #c0392b; --brand-dark: #8e1f16; --brand-soft: #fdecea;
+    --ink: #101828; --ink-2: #475467; --ink-3: #98a2b3;
+    --line: #eaecf0; --bg: #f4f5f7; --card: #fff;
+    --ok: #067647; --ok-soft: #ecfdf3; --err: #d92d20; --err-soft: #fef3f2;
+    --r: 14px; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 4px 16px rgba(16,24,40,.06);
   }
-  header .sys { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; opacity: .85; }
-  header h1 { margin: 2px 0 0; font-size: 22px; font-weight: 700; letter-spacing: .01em; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body { font-family: "IBM Plex Sans Thai", "Segoe UI", Roboto, Tahoma, sans-serif; font-size: 16px; }
+  button { font-family: inherit; cursor: pointer; border: 0; }
+  [hidden] { display: none !important; }
 
-  main { max-width: 560px; margin: 0 auto; padding: 14px 12px 90px; }
-
-  /* ---------- Form panel ---------- */
-  .panel { background: #fff; border: 1px solid #d0d5dc; border-radius: 4px; margin-bottom: 14px; }
-  .panel-title {
-    font-size: 13px; font-weight: 600; color: #57606a; text-transform: uppercase; letter-spacing: .06em;
-    padding: 9px 14px; border-bottom: 1px solid #e3e6ea; background: #f7f8fa;
-    display: flex; justify-content: space-between; align-items: center;
+  /* ---------- Top bar ---------- */
+  .top {
+    position: sticky; top: 0; z-index: 20;
+    background: linear-gradient(135deg, #d0453a 0%, var(--brand) 45%, var(--brand-dark) 100%);
+    color: #fff; padding: 14px 16px 0; box-shadow: 0 2px 12px rgba(142,31,22,.25);
   }
-  .panel-body { padding: 14px; }
-  .field { margin-bottom: 12px; }
-  .field:last-child { margin-bottom: 0; }
-  label { display: block; font-size: 14px; color: #57606a; margin-bottom: 5px; }
-  .input-row { display: flex; gap: 8px; }
+  .top-row { display: flex; align-items: center; justify-content: space-between; max-width: 600px; margin: 0 auto; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .logo { width: 36px; height: 36px; border-radius: 10px; background: rgba(255,255,255,.16); display: grid; place-items: center; }
+  .brand small { display: block; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; opacity: .8; }
+  .brand b { display: block; font-size: 19px; font-weight: 700; line-height: 1.15; }
+  .tabs { display: flex; gap: 4px; max-width: 600px; margin: 12px auto 0; }
+  .tab {
+    flex: 1; background: transparent; color: rgba(255,255,255,.75); font-size: 15px; font-weight: 600;
+    padding: 10px 8px 12px; border-bottom: 3px solid transparent; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .tab.active { color: #fff; border-bottom-color: #fff; }
+  .badge {
+    min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #fff; color: var(--brand);
+    font-size: 13px; font-weight: 700; display: none; align-items: center; justify-content: center;
+  }
+  .badge.bump { animation: bump .35s ease; }
+  @keyframes bump { 40% { transform: scale(1.35); } }
+
+  main { max-width: 600px; margin: 0 auto; padding: 16px 14px 120px; }
+  .card { background: var(--card); border-radius: var(--r); box-shadow: var(--shadow); padding: 16px; margin-bottom: 14px; }
+  .card-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .card-h h2 { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink-2); }
+
+  /* ---------- Form ---------- */
+  .grid { display: grid; grid-template-columns: 1fr 92px; gap: 10px; }
+  label { display: block; font-size: 13px; font-weight: 500; color: var(--ink-2); margin-bottom: 6px; height: 20px; line-height: 20px; white-space: nowrap; }
+  .inp { position: relative; }
   input {
-    width: 100%; font-size: 20px; padding: 11px 12px; color: #1f2328;
-    border: 1px solid #8c959f; border-radius: 3px; background: #fff; font-family: inherit;
+    width: 100%; height: 54px; font-family: inherit; font-size: 20px; font-weight: 500; color: var(--ink);
+    padding: 0 14px; border: 1.5px solid #d0d5dd; border-radius: 12px; background: #fff;
+    transition: border-color .15s, box-shadow .15s; font-variant-numeric: tabular-nums;
   }
-  input:focus { outline: none; border-color: #b8312f; box-shadow: 0 0 0 3px rgba(184,49,47,.18); }
-  #code { letter-spacing: .04em; }
-  #qty { width: 110px; flex: 0 0 110px; text-align: center; }
-
-  button { font-family: inherit; font-size: 16px; font-weight: 600; border-radius: 3px; cursor: pointer; border: 1px solid transparent; }
-  .btn-scan { flex: 0 0 54px; background: #f3f4f6; border-color: #8c959f; font-size: 20px; }
-  .btn-add { flex: 1; background: #24292f; color: #fff; padding: 12px; }
-  .btn-add:active { background: #000; }
-  .btn-submit {
-    width: 100%; background: #b8312f; color: #fff; font-size: 18px; padding: 15px; letter-spacing: .02em;
-    border-color: #7f1d1b;
+  input::placeholder { color: var(--ink-3); font-weight: 400; font-size: 17px; }
+  input:focus { outline: none; border-color: #344054; box-shadow: 0 0 0 4px rgba(52,64,84,.12); }
+  input.nf:focus { border-color: var(--err); box-shadow: 0 0 0 4px rgba(217,45,32,.14); }
+  input.nf { border-color: var(--err); background: var(--err-soft); }
+  #code { padding-right: 54px; }
+  #qty { text-align: center; padding: 0 6px; }
+  .scan-btn {
+    position: absolute; right: 6px; top: 6px; width: 42px; height: 42px; border-radius: 9px;
+    background: var(--brand-soft); color: var(--brand); display: grid; place-items: center;
   }
-  .btn-submit:disabled { background: #d6a3a2; border-color: #d6a3a2; cursor: default; }
-  .btn-del { background: none; color: #8c959f; font-size: 20px; padding: 4px 8px; line-height: 1; }
-  .btn-del:hover { color: #b8312f; }
+  .scan-btn.on { background: var(--brand); color: #fff; }
 
-  #found { min-height: 22px; margin-top: 6px; font-size: 14px; line-height: 1.4; }
-  #found.ok { color: #1a7f37; }
-  #found.ok b { color: #1f2328; font-variant-numeric: tabular-nums; }
-  #found.nf { color: #b8312f; font-weight: 600; }
-  #found.loading { color: #8c959f; }
-  input.nf { border-color: #b8312f; background: #fff5f5; }
-  #reader { width: 100%; margin-top: 10px; border-radius: 3px; overflow: hidden; }
+  #found { min-height: 24px; margin-top: 8px; font-size: 14px; line-height: 1.45; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  #found.ok { color: var(--ink); }
+  #found.nf { color: var(--err); font-weight: 600; }
+  #found.nf::before { content: "!"; width: 18px; height: 18px; border-radius: 50%; background: var(--err); color: #fff; font-size: 12px; display: inline-grid; place-items: center; }
+  #found.loading { color: var(--ink-3); }
+  .chip { background: var(--ok-soft); color: var(--ok); font-weight: 700; padding: 2px 8px; border-radius: 6px; font-variant-numeric: tabular-nums; }
 
-  /* ---------- List ---------- */
-  #count { font-weight: 600; color: #1f2328; text-transform: none; letter-spacing: 0; }
-  #count.full { color: #b8312f; }
-  table { width: 100%; border-collapse: collapse; }
-  th { font-size: 12px; font-weight: 600; color: #57606a; text-align: left; padding: 8px 14px; border-bottom: 1px solid #e3e6ea; }
-  th.num, td.num { text-align: right; }
-  td { padding: 10px 14px; border-bottom: 1px solid #eef0f3; vertical-align: top; }
-  tr:last-child td { border-bottom: 0; }
-  .item { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .desc { font-size: 13px; color: #57606a; margin-top: 2px; }
-  .desc.nf { color: #b8312f; }
-  .scanned { font-size: 12px; color: #8c959f; margin-top: 1px; font-variant-numeric: tabular-nums; }
-  .q { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .empty { text-align: center; color: #8c959f; padding: 22px 14px; font-size: 14px; }
+  #reader { width: 100%; margin-top: 10px; border-radius: 12px; overflow: hidden; }
 
-  footer { text-align: center; font-size: 12px; color: #8c959f; margin-top: 18px; }
+  .btn-add {
+    width: 100%; height: 52px; margin-top: 12px; border-radius: 12px; background: var(--ink); color: #fff;
+    font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-add:active { transform: scale(.99); background: #000; }
 
+  /* ---------- Lines ---------- */
+  .line { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .line:first-child { border-top: 0; }
+  .line.flash { animation: flash 1.2s ease; }
+  @keyframes flash { 0% { background: var(--ok-soft); } 100% { background: transparent; } }
+  .line-info { flex: 1; min-width: 0; }
+  .line-item { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .line-name { font-size: 14px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .line-code { font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .line-qty { font-size: 17px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .stepper { display: flex; align-items: center; border: 1.5px solid #d0d5dd; border-radius: 10px; overflow: hidden; }
+  .stepper button { width: 34px; height: 36px; background: #f9fafb; font-size: 18px; color: var(--ink-2); }
+  .stepper span { min-width: 34px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .line-del { width: 36px; height: 36px; border-radius: 10px; background: transparent; color: var(--ink-3); display: grid; place-items: center; }
+  .line-del:active { background: var(--err-soft); color: var(--err); }
+  .link { background: none; color: var(--brand); font-size: 14px; font-weight: 600; padding: 4px 0; }
+  #listSummary { font-size: 14px; color: var(--ink-2); font-weight: 600; }
+  #listSummary.full { color: var(--err); }
+  .empty { text-align: center; color: var(--ink-3); padding: 36px 10px; line-height: 1.7; }
+  .empty-ico { font-size: 36px; margin-bottom: 4px; }
+
+  /* ---------- Bottom bar ---------- */
+  .bottom {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; background: rgba(255,255,255,.92);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid var(--line);
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+  }
+  .bottom-in { max-width: 600px; margin: 0 auto; }
+  .btn-send {
+    width: 100%; height: 56px; border-radius: 14px; background: var(--brand); color: #fff;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 18px;
+    font-size: 17px; font-weight: 700; box-shadow: 0 6px 16px rgba(192,57,43,.3);
+  }
+  .btn-send small { font-size: 14px; font-weight: 500; opacity: .9; }
+  .btn-send:disabled { background: #e4b5b0; box-shadow: none; cursor: default; }
+
+  /* ---------- Modal ---------- */
+  .modal { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
+  .modal-bg { position: absolute; inset: 0; background: rgba(16,24,40,.5); opacity: 0; transition: opacity .2s; }
+  .sheet {
+    position: relative; width: 100%; max-width: 600px; max-height: 86vh; background: #fff;
+    border-radius: 20px 20px 0 0; display: flex; flex-direction: column;
+    transform: translateY(100%); transition: transform .22s ease;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .modal.open .modal-bg { opacity: 1; }
+  .modal.open .sheet { transform: none; }
+  .sheet-h { padding: 18px 18px 10px; border-bottom: 1px solid var(--line); }
+  .sheet-h::before { content: ""; display: block; width: 40px; height: 4px; border-radius: 2px; background: #d0d5dd; margin: -8px auto 12px; }
+  .sheet-h h3 { margin: 0; font-size: 18px; }
+  .sheet-h p { margin: 4px 0 0; color: var(--ink-2); font-size: 14px; }
+  .sheet-b { overflow: auto; padding: 0 18px; flex: 1; }
+  .sheet-f { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; padding: 14px 18px 16px; border-top: 1px solid var(--line); }
+  .btn-ghost { height: 52px; border-radius: 12px; background: #f2f4f7; color: var(--ink); font-size: 16px; font-weight: 600; }
+  .btn-primary { height: 52px; border-radius: 12px; background: var(--brand); color: #fff; font-size: 16px; font-weight: 700; }
+  .btn-primary:disabled { opacity: .6; }
+
+  /* ---------- Toast ---------- */
   #msg {
-    position: fixed; left: 12px; right: 12px; bottom: 14px; max-width: 536px; margin: 0 auto;
-    padding: 13px 14px; border-radius: 3px; color: #fff; text-align: center; font-size: 15px;
-    display: none; box-shadow: 0 4px 14px rgba(0,0,0,.2);
+    position: fixed; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom)); transform: translate(-50%, 16px); z-index: 60;
+    background: var(--ink); color: #fff; padding: 11px 18px; border-radius: 999px; font-size: 15px; font-weight: 500;
+    box-shadow: 0 8px 24px rgba(16,24,40,.25); opacity: 0; pointer-events: none; transition: all .2s; max-width: 92vw; text-align: center;
   }
+  #msg.show { opacity: 1; transform: translate(-50%, 0); }
+  #msg.err { background: var(--err); }
 </style>
 </head>
 <body>
-<header>
-  <div class="sys">Store Inventory</div>
-  <h1>Rail Card Request</h1>
-</header>
+<div class="top">
+  <div class="top-row">
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="#fff" d="M2 4h2v16H2zm3 0h1v16H5zm2 0h2v16H7zm3 0h1v16h-1zm3 0h2v16h-2zm3 0h1v16h-1zm2 0h3v16h-3z"/></svg></div>
+      <div><small>Store Inventory</small><b>Rail Card Request</b></div>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" id="tabScan" type="button">ขอป้าย</button>
+    <button class="tab" id="tabList" type="button">รายการที่จะส่ง <span class="badge" id="badge">0</span></button>
+  </div>
+</div>
 
 <main>
-  <section class="panel">
-    <div class="panel-title">ขอป้ายราคา</div>
-    <div class="panel-body">
-      <div class="field">
-        <label for="code">Scan Barcode or Item:</label>
-        <div class="input-row">
-          <input id="code" inputmode="numeric" autocomplete="off" autofocus placeholder="Barcode / Item">
-          <button class="btn-scan" id="btnScan" type="button" title="สแกนด้วยกล้อง">📷</button>
+  <!-- ===== แท็บ: ขอป้าย ===== -->
+  <div id="viewScan">
+    <div class="card">
+      <div class="grid">
+        <div>
+          <label for="code">Scan Barcode or Item</label>
+          <div class="inp">
+            <input id="code" inputmode="numeric" autocomplete="off" autofocus placeholder="Barcode / Item">
+            <button class="scan-btn" id="btnScan" type="button" title="สแกนด้วยกล้อง">
+              <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M4 4h4v2H6v2H4V4zm12 0h4v4h-2V6h-2V4zM4 16h2v2h2v2H4v-4zm14 2v-2h2v4h-4v-2h2zM7 8h1v8H7zm2 0h2v8H9zm3 0h1v8h-1zm2 0h2v8h-2zm3 0h1v8h-1z"/></svg>
+            </button>
+          </div>
         </div>
-        <div id="found"></div>
-        <div id="reader"></div>
-      </div>
-      <div class="field">
-        <label for="qty">Quantity:</label>
-        <div class="input-row">
+        <div>
+          <label for="qty">จำนวน</label>
           <input id="qty" type="number" inputmode="numeric" min="1" value="1">
-          <button class="btn-add" id="btnAdd" type="button">+ เพิ่มรายการ</button>
         </div>
       </div>
+      <div id="found"></div>
+      <div id="reader"></div>
+      <button class="btn-add" id="btnAdd" type="button">
+        <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg> เพิ่มรายการ
+      </button>
     </div>
-  </section>
 
-  <section class="panel">
-    <div class="panel-title">รายการที่จะส่ง <span id="count"></span></div>
-    <table>
-      <thead><tr><th>Item</th><th class="num">จำนวน</th><th style="width:40px"></th></tr></thead>
-      <tbody id="list"></tbody>
-    </table>
-  </section>
+    <div class="card" id="recentBox" style="display:none">
+      <div class="card-h"><h2>เพิ่มล่าสุด</h2><button class="link" id="recentMore" type="button">ดูรายการ ›</button></div>
+      <div id="recent"></div>
+    </div>
+  </div>
 
-  <button class="btn-submit" id="btnSubmit" type="button">ส่งคำขอ</button>
-  <footer>Rail Card Request · ระบบขอป้ายราคา</footer>
+  <!-- ===== แท็บ: รายการที่จะส่ง ===== -->
+  <div id="viewList" hidden>
+    <div class="card">
+      <div class="card-h"><span id="listSummary"></span><button class="link" id="btnClear" type="button">ล้างทั้งหมด</button></div>
+      <div id="list"></div>
+    </div>
+  </div>
 </main>
+
+<div class="bottom">
+  <div class="bottom-in">
+    <button class="btn-send" id="btnSubmit" type="button" disabled>
+      <span>ส่งคำขอ</span><small id="sendCount">ยังไม่มีรายการ</small>
+    </button>
+  </div>
+</div>
+
+<!-- ===== ยืนยันก่อนส่ง ===== -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-bg" id="modalBg"></div>
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-h"><h3>ยืนยันการส่งคำขอ</h3><p id="confirmSum"></p></div>
+    <div class="sheet-b" id="confirmList"></div>
+    <div class="sheet-f">
+      <button class="btn-ghost" id="btnCancel" type="button">แก้ไข</button>
+      <button class="btn-primary" id="btnConfirm" type="button">ยืนยันส่งคำขอ</button>
+    </div>
+  </div>
+</div>
+
 <div id="msg"></div>
 
 <script>
@@ -211,10 +316,10 @@
       if ($('code').value.replace(/\s+/g, '') !== code) return;   // ผู้ใช้พิมพ์ต่อไปแล้ว
       cur.it = it; cur.status = it ? 'ok' : 'nf';
       if (it) {
-        showFound('ok', '✔ Item <b>' + esc(it.item) + '</b> · ' + esc(it.name || ''));
+        showFound('ok', '<span class="chip">' + esc(it.item) + '</span>' + esc(it.name || ''));
         if (opt.goNext) { $('qty').focus(); $('qty').select(); }
       } else {
-        showFound('nf', opt.fromScan ? '✘ ไม่พบข้อมูล กรุณาใส่ Item' : '✘ ไม่พบข้อมูลสินค้า ' + esc(code));
+        showFound('nf', opt.fromScan ? 'ไม่พบข้อมูล กรุณาใส่ Item' : 'ไม่พบข้อมูลสินค้า ' + esc(code));
         if (opt.fromScan || opt.goNext) { $('code').focus(); $('code').select(); }   // ไม่เลือกข้อความขณะกำลังพิมพ์
       }
       return it;
@@ -261,7 +366,7 @@
   function addLine() {
     var code = $('code').value.replace(/\s+/g, '');
     var qty = parseInt($('qty').value, 10);
-    if (!code) { showFound('nf', '✘ กรุณาสแกนหรือใส่ Item'); $('code').focus(); return; }
+    if (!code) { showFound('nf', 'กรุณาสแกนหรือใส่ Item'); $('code').focus(); return; }
     if (!(qty > 0)) { toast('จำนวนต้องมากกว่า 0', true); $('qty').focus(); return; }
 
     // ยังไม่ได้ตรวจ / กำลังตรวจ -> ตรวจก่อนแล้วค่อยเพิ่ม
@@ -271,66 +376,126 @@
       return;
     }
     if (cur.status !== 'ok') {
-      showFound('nf', '✘ ไม่พบข้อมูลสินค้า ' + esc(code) + ' กรุณาตรวจสอบ Item');
+      showFound('nf', 'ไม่พบข้อมูลสินค้า ' + esc(code) + ' กรุณาตรวจสอบ Item');
       $('code').focus(); $('code').select();
       return;
     }
 
     var it = cur.it;
     var exist = lines.filter(function (l) { return l.item === it.item; })[0];
-    if (exist) exist.qty += qty;
+    if (exist) { exist.qty += qty; flash = exist.item; }
     else if (lines.length >= MAX_LINES) { toast('ครบ ' + MAX_LINES + ' รายการแล้ว กรุณากดส่งก่อน', true); return; }
-    else lines.push({ code: code, item: it.item, name: it.name, qty: qty });
+    else { lines.unshift({ code: code, item: it.item, name: it.name, qty: qty }); flash = it.item; }
 
     $('code').value = ''; $('qty').value = 1;
     cur = { code: '', it: null, status: '' }; showFound('', '');
     render();
+    bump();
+    toast('เพิ่ม ' + it.item + ' × ' + qty + (exist ? ' (รวม ' + exist.qty + ')' : ''));
     $('code').focus();
   }
 
-  function render() {
-    var tb = $('list'); tb.innerHTML = '';
-    if (!lines.length) {
-      var tr0 = document.createElement('tr'), td0 = document.createElement('td');
-      td0.colSpan = 3; td0.className = 'empty'; td0.textContent = 'ยังไม่มีรายการ';
-      tr0.appendChild(td0); tb.appendChild(tr0);
-    }
-    lines.forEach(function (l, i) {
-      var tr = document.createElement('tr');
-      var td = document.createElement('td');
-      var a = document.createElement('div'); a.className = 'item'; a.textContent = l.item || l.code; td.appendChild(a);
-      var d = document.createElement('div'); d.className = 'desc';
-      d.textContent = l.name;
-      td.appendChild(d);
-      if (l.item && l.item !== l.code) {
-        var s = document.createElement('div'); s.className = 'scanned'; s.textContent = 'Barcode ' + l.code; td.appendChild(s);
-      }
-      tr.appendChild(td);
-      var q = document.createElement('td'); q.className = 'num q'; q.textContent = l.qty; tr.appendChild(q);
-      var x = document.createElement('td');
-      var del = document.createElement('button'); del.className = 'btn-del'; del.textContent = '✕'; del.title = 'ลบ';
-      del.onclick = function () { lines.splice(i, 1); render(); };
-      x.appendChild(del); tr.appendChild(x);
-      tb.appendChild(tr);
-    });
-    var total = lines.reduce(function (s, l) { return s + l.qty; }, 0);
-    $('count').textContent = lines.length + '/' + MAX_LINES + ' รายการ · ' + total + ' ป้าย';
-    $('count').className = lines.length >= MAX_LINES ? 'full' : '';
-    $('btnSubmit').disabled = !lines.length;
+  // ---------- แสดงผล ----------
+  var flash = '';
+  function totalQty() { return lines.reduce(function (s, l) { return s + l.qty; }, 0); }
+
+  function bump() {
+    var b = $('badge'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
   }
 
-  // ---------- submit ----------
+  function lineRow(l, i, editable) {
+    var row = document.createElement('div'); row.className = 'line' + (l.item === flash ? ' flash' : '');
+    var info = document.createElement('div'); info.className = 'line-info';
+    var a = document.createElement('div'); a.className = 'line-item'; a.textContent = l.item; info.appendChild(a);
+    var d = document.createElement('div'); d.className = 'line-name'; d.textContent = l.name || '-'; info.appendChild(d);
+    if (l.code !== l.item) { var c = document.createElement('div'); c.className = 'line-code'; c.textContent = 'Barcode ' + l.code; info.appendChild(c); }
+    row.appendChild(info);
+    if (editable) {
+      var st = document.createElement('div'); st.className = 'stepper';
+      var minus = document.createElement('button'); minus.type = 'button'; minus.textContent = '−';
+      minus.onclick = function () { if (l.qty > 1) { l.qty--; render(); } };
+      var n = document.createElement('span'); n.textContent = l.qty;
+      var plus = document.createElement('button'); plus.type = 'button'; plus.textContent = '+';
+      plus.onclick = function () { if (l.qty < 999) { l.qty++; render(); } };
+      st.appendChild(minus); st.appendChild(n); st.appendChild(plus); row.appendChild(st);
+      var del = document.createElement('button'); del.type = 'button'; del.className = 'line-del'; del.title = 'ลบ';
+      del.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-1 12H7L6 9zm4 2v8h2v-8h-2zm4 0v8h2v-8h-2z"/></svg>';
+      del.onclick = function () { lines.splice(i, 1); render(); };
+      row.appendChild(del);
+    } else {
+      var q = document.createElement('div'); q.className = 'line-qty'; q.textContent = '× ' + l.qty; row.appendChild(q);
+    }
+    return row;
+  }
+
+  function render() {
+    var n = lines.length, t = totalQty();
+    // badge แท็บด้านบนขวา
+    $('badge').textContent = n; $('badge').style.display = n ? 'inline-flex' : 'none';
+    // หน้ารายการ
+    var box = $('list'); box.innerHTML = '';
+    if (!n) {
+      box.innerHTML = '<div class="empty"><div class="empty-ico">🏷️</div>ยังไม่มีรายการ<br><small>สแกนหรือพิมพ์ Item ที่หน้า "ขอป้าย"</small></div>';
+    } else lines.forEach(function (l, i) { box.appendChild(lineRow(l, i, true)); });
+    $('listSummary').textContent = n + '/' + MAX_LINES + ' รายการ · ' + t + ' ป้าย';
+    $('listSummary').classList.toggle('full', n >= MAX_LINES);
+    // หน้าขอป้าย: รายการล่าสุด 3 รายการ
+    var rec = $('recent'); rec.innerHTML = '';
+    $('recentBox').style.display = n ? 'block' : 'none';
+    lines.slice(0, 3).forEach(function (l) { rec.appendChild(lineRow(l, 0, false)); });
+    $('recentMore').textContent = n > 3 ? 'ดูทั้งหมด ' + n + ' รายการ ›' : 'ดูรายการ ›';
+    // ปุ่มส่ง
+    $('sendCount').textContent = n ? n + ' รายการ · ' + t + ' ป้าย' : 'ยังไม่มีรายการ';
+    $('btnSubmit').disabled = !n;
+    setTimeout(function () { flash = ''; }, 0);
+  }
+
+  // ---------- แท็บ ----------
+  function showTab(name) {
+    $('viewScan').hidden = name !== 'scan';
+    $('viewList').hidden = name !== 'list';
+    $('tabScan').classList.toggle('active', name === 'scan');
+    $('tabList').classList.toggle('active', name === 'list');
+    if (name === 'scan') setTimeout(function () { $('code').focus(); }, 50);
+    else if (scanner) stopScan();
+    window.scrollTo(0, 0);
+  }
+  $('tabScan').onclick = function () { showTab('scan'); };
+  $('tabList').onclick = function () { showTab('list'); };
+  $('recentMore').onclick = function () { showTab('list'); };
+  $('btnClear').onclick = function () {
+    if (!lines.length) return;
+    if (!confirm('ล้างรายการทั้งหมด ' + lines.length + ' รายการ?')) return;
+    lines = []; render();
+  };
+
+  // ---------- ยืนยันก่อนส่ง ----------
   $('btnSubmit').addEventListener('click', function () {
+    if (!lines.length) return;
+    var box = $('confirmList'); box.innerHTML = '';
+    lines.forEach(function (l, i) { box.appendChild(lineRow(l, i, false)); });
+    $('confirmSum').textContent = lines.length + ' รายการ · ' + totalQty() + ' ป้าย';
+    $('modal').hidden = false;
+    requestAnimationFrame(function () { $('modal').classList.add('open'); });
+  });
+  function closeModal() {
+    $('modal').classList.remove('open');
+    setTimeout(function () { $('modal').hidden = true; }, 200);
+  }
+  $('btnCancel').onclick = closeModal;
+  $('modalBg').onclick = closeModal;
+
+  $('btnConfirm').addEventListener('click', function () {
     var btn = this; btn.disabled = true; btn.textContent = 'กำลังส่ง...';
     api({ action: 'submit', lines: lines.map(function (l) { return { code: l.code, qty: l.qty }; }) })
       .then(function (r) {
         lines = []; render();
-        btn.textContent = 'ส่งคำขอ';
-        $('code').focus();
-        toast('ส่งคำขอสำเร็จ ' + r.count + ' รายการ (' + r.totalQty + ' ป้าย)');
+        btn.disabled = false; btn.textContent = 'ยืนยันส่งคำขอ';
+        closeModal(); showTab('scan');
+        toast('✔ ส่งคำขอสำเร็จ ' + r.count + ' รายการ (' + r.totalQty + ' ป้าย)');
       })
       .catch(function (e) {
-        btn.disabled = false; btn.textContent = 'ส่งคำขอ';
+        btn.disabled = false; btn.textContent = 'ยืนยันส่งคำขอ';
         toast('ส่งไม่สำเร็จ: ' + e.message, true);
       });
   });
@@ -351,7 +516,7 @@
     }
     scanner = new Html5Qrcode('reader', { formatsToSupport: FORMATS, verbose: false,
       experimentalFeatures: { useBarCodeDetectorIfSupported: true } });
-    $('btnScan').textContent = '✕';
+    $('btnScan').classList.add('on');
     scanner.start(
       { facingMode: 'environment' },
       { fps: 15, qrbox: function (w, h) { return { width: Math.floor(w * 0.9), height: Math.floor(Math.min(h, w) * 0.45) }; } },
@@ -373,7 +538,7 @@
 
   function stopScan() {
     var s = scanner; scanner = null;
-    $('btnScan').textContent = '📷';
+    $('btnScan').classList.remove('on');
     if (s) { s.stop().then(function () { s.clear(); }).catch(function () { try { s.clear(); } catch (e) {} }); }
   }
 
@@ -381,8 +546,8 @@
   var toastTimer;
   function toast(text, isErr) {
     var m = $('msg'); m.textContent = text;
-    m.style.background = isErr ? '#b8312f' : '#1a7f37'; m.style.display = 'block';
-    clearTimeout(toastTimer); toastTimer = setTimeout(function () { m.style.display = 'none'; }, isErr ? 6000 : 2600);
+    m.className = isErr ? 'err show' : 'show';
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { m.className = isErr ? 'err' : ''; }, isErr ? 5000 : 1800);
   }
 </script>
 </body>
