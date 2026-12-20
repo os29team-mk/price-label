@@ -146,13 +146,42 @@
   render();
   $('code').focus();
 
-  // ---------- ค้นหาข้อมูลสินค้า (แคชไว้ ไม่ต้องถามซ้ำ) ----------
-  var cache = {};            // code -> {item, name, loc} | null
-  var pending = {};          // code -> Promise
+  // ---------- ข้อมูลสินค้าเก็บในเครื่อง: ค้นหาได้ทันที ----------
+  // โหลดครั้งแรกจากระบบ แล้วเก็บไว้ในเครื่อง ครั้งต่อไปเปิดหน้าก็ใช้ได้เลย
+  // และเช็กเบื้องหลังทุกครั้งว่ามีไฟล์ Location ใหม่หรือไม่
+  var CAT_KEY = 'rcr_catalog_v1';
+  var catalog = null;        // code -> {item, name}
+  var catVersion = '';
+
+  function buildCatalog(d) {
+    var m = {};
+    d.items.forEach(function (r) { m[r[0]] = { item: r[0], name: r[1] }; });
+    d.bc.forEach(function (r) { var it = m[r[1]]; m[r[0]] = { item: r[1], name: it ? it.name : '' }; });
+    catalog = m; catVersion = d.version;
+  }
+
+  (function initCatalog() {
+    try {
+      var s = localStorage.getItem(CAT_KEY);
+      if (s) buildCatalog(JSON.parse(s));
+    } catch (e) {}
+    api({ action: 'catalog', version: catVersion })
+      .then(function (d) {
+        if (d.same) return;
+        buildCatalog(d);
+        try { localStorage.setItem(CAT_KEY, JSON.stringify(d)); } catch (e) {}
+        var v = $('code').value.replace(/\s+/g, '');
+        if (v && cur.status !== 'ok') check(v);   // ตรวจรหัสที่ค้างอยู่อีกครั้ง
+      })
+      .catch(function () {});
+  })();
+
+  var cache = {}, pending = {};
   function lookup(code) {
+    if (catalog) return Promise.resolve(catalog[code] || null);      // ทันที
     if (code in cache) return Promise.resolve(cache[code]);
     if (pending[code]) return pending[code];
-    pending[code] = api({ action: 'lookup', code: code })
+    pending[code] = api({ action: 'lookup', code: code })               // ยังโหลดข้อมูลไม่เสร็จ -> ถามระบบ
       .then(function (it) { cache[code] = it || null; delete pending[code]; return cache[code]; })
       .catch(function (e) { delete pending[code]; throw e; });
     return pending[code];
@@ -177,7 +206,7 @@
     code = String(code || '').replace(/\s+/g, '');
     cur = { code: code, it: null, status: code ? 'loading' : '' };
     if (!code) { showFound('', ''); return Promise.resolve(null); }
-    showFound('loading', 'กำลังค้นหา...');
+    if (!catalog) showFound('loading', 'กำลังค้นหา...');
     return lookup(code).then(function (it) {
       if ($('code').value.replace(/\s+/g, '') !== code) return;   // ผู้ใช้พิมพ์ต่อไปแล้ว
       cur.it = it; cur.status = it ? 'ok' : 'nf';
@@ -186,7 +215,7 @@
         if (opt.goNext) { $('qty').focus(); $('qty').select(); }
       } else {
         showFound('nf', opt.fromScan ? '✘ ไม่พบข้อมูล กรุณาใส่ Item' : '✘ ไม่พบข้อมูลสินค้า ' + esc(code));
-        $('code').focus(); $('code').select();
+        if (opt.fromScan || opt.goNext) { $('code').focus(); $('code').select(); }   // ไม่เลือกข้อความขณะกำลังพิมพ์
       }
       return it;
     }).catch(function (e) {
@@ -203,6 +232,14 @@
     cur = { code: v, it: null, status: '' };
     if (!v) { showFound('', ''); return; }
     showFound('', '');
+    if (catalog) {   // มีข้อมูลในเครื่อง -> แสดงทันทีขณะพิมพ์
+      if (catalog[v] || v.length >= 13) check(v);                    // พบ = เขียวทันที / 13 หลักไม่พบ = แดง
+      else {
+        showFound('', '');
+        if (v.length >= 6) typeTimer = setTimeout(function () { check(v); }, 700);   // 6 หลักไม่พบ: รอเผื่อกำลังพิมพ์บาร์โค้ดต่อ
+      }
+      return;
+    }
     var wait = (v.length === 6 || v.length === 13) ? 150 : 700;
     if (v.length >= 3) typeTimer = setTimeout(function () { check(v); }, wait);
   });
