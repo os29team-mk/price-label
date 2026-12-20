@@ -224,7 +224,7 @@
 <script>
   // ===== ตั้งค่า: วาง Web app URL ของ Apps Script (ลงท้าย /exec) =====
   var API_URL = 'https://script.google.com/macros/s/AKfycbwIIPZdrtbvUcKT9mg-fbypZuB3LtA8cOqRoPSDSTeZSbg_-UUCj6hOTBAcyujRoRq0/exec';
-  var MAX_LINES = 20;
+  var MAX_LINES = 0;   // 0 = ไม่จำกัดจำนวนรายการ
 
   var lines = [];   // [{ code: ที่พิมพ์/สแกน, item: Item 6 หลัก, name, qty }]
   var scanner = null;
@@ -373,7 +373,7 @@
     var it = cur.it;
     var exist = lines.filter(function (l) { return l.item === it.item; })[0];
     if (exist) { exist.qty += qty; flash = exist.item; }
-    else if (lines.length >= MAX_LINES) { toast('ครบ ' + MAX_LINES + ' รายการแล้ว กรุณากดส่งก่อน', true); return; }
+    else if (MAX_LINES && lines.length >= MAX_LINES) { toast('ครบ ' + MAX_LINES + ' รายการแล้ว กรุณากดส่งก่อน', true); return; }
     else { lines.unshift({ code: code, item: it.item, name: it.name, qty: qty }); flash = it.item; }
 
     $('code').value = ''; $('qty').value = 1;
@@ -426,8 +426,8 @@
     if (!n) {
       box.innerHTML = '<div class="empty"><div class="empty-ico">🏷️</div>ยังไม่มีรายการ<br><small>สแกนหรือพิมพ์ Item ที่หน้า "ขอป้าย"</small></div>';
     } else lines.forEach(function (l, i) { box.appendChild(lineRow(l, i, true)); });
-    $('listSummary').textContent = n + '/' + MAX_LINES + ' รายการ · ' + t + ' ป้าย';
-    $('listSummary').classList.toggle('full', n >= MAX_LINES);
+    $('listSummary').textContent = (MAX_LINES ? n + '/' + MAX_LINES : n) + ' รายการ · ' + t + ' ป้าย';
+    $('listSummary').classList.toggle('full', !!MAX_LINES && n >= MAX_LINES);
     // ปุ่มส่ง
     $('sendCount').textContent = n ? n + ' รายการ · ' + t + ' ป้าย' : 'ยังไม่มีรายการ';
     $('btnSubmit').disabled = !n;
