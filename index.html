@@ -88,6 +88,9 @@
   .stepper button { width: 34px; height: 36px; background: transparent; font-size: 18px; color: var(--ink-2); border-radius: 10px; }
   .stepper button:active { background: var(--line); }
   .stepper span { min-width: 28px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .line-qty.hi, .stepper span.hi { color: var(--err); }
+  .stepper:has(span.hi) { background: var(--err-soft); }
+  #qty.hi { color: var(--err); background: var(--err-soft); }
   .line-del { width: 36px; height: 36px; border-radius: 10px; background: transparent; color: var(--ink-3); display: grid; place-items: center; }
   .line-del:active { background: var(--err-soft); color: var(--err); }
   .link { background: none; color: var(--ink-2); font-size: 14px; font-weight: 500; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; }
@@ -225,6 +228,7 @@
   // ===== ตั้งค่า: วาง Web app URL ของ Apps Script (ลงท้าย /exec) =====
   var API_URL = 'https://script.google.com/macros/s/AKfycbwIIPZdrtbvUcKT9mg-fbypZuB3LtA8cOqRoPSDSTeZSbg_-UUCj6hOTBAcyujRoRq0/exec';
   var MAX_LINES = 0;   // 0 = ไม่จำกัดจำนวนรายการ
+  var HIGH_QTY = 5;    // จำนวนมากกว่านี้ = แสดงสีแดงเตือน
 
   var lines = [];   // [{ code: ที่พิมพ์/สแกน, item: Item 6 หลัก, name, qty }]
   var scanner = null;
@@ -344,6 +348,8 @@
     if (e.key === 'Enter') { e.preventDefault(); addLine(); }
   });
   $('btnAdd').addEventListener('click', addLine);
+  function markQty() { $('qty').classList.toggle('hi', parseInt($('qty').value, 10) > HIGH_QTY); }
+  $('qty').addEventListener('input', markQty);
 
   /** ผลสแกนจากกล้อง */
   function setCode(code) {
@@ -376,7 +382,7 @@
     else if (MAX_LINES && lines.length >= MAX_LINES) { toast('ครบ ' + MAX_LINES + ' รายการแล้ว กรุณากดส่งก่อน', true); return; }
     else { lines.unshift({ code: code, item: it.item, name: it.name, qty: qty }); flash = it.item; }
 
-    $('code').value = ''; $('qty').value = 1;
+    $('code').value = ''; $('qty').value = 1; markQty();
     cur = { code: '', it: null, status: '' }; showFound('', '');
     render();
     bump();
@@ -403,7 +409,7 @@
       var st = document.createElement('div'); st.className = 'stepper';
       var minus = document.createElement('button'); minus.type = 'button'; minus.textContent = '−';
       minus.onclick = function () { if (l.qty > 1) { l.qty--; render(); } };
-      var n = document.createElement('span'); n.textContent = l.qty;
+      var n = document.createElement('span'); n.textContent = l.qty; if (l.qty > HIGH_QTY) n.className = 'hi';
       var plus = document.createElement('button'); plus.type = 'button'; plus.textContent = '+';
       plus.onclick = function () { if (l.qty < 999) { l.qty++; render(); } };
       st.appendChild(minus); st.appendChild(n); st.appendChild(plus); row.appendChild(st);
@@ -412,7 +418,7 @@
       del.onclick = function () { lines.splice(i, 1); render(); };
       row.appendChild(del);
     } else {
-      var q = document.createElement('div'); q.className = 'line-qty'; q.textContent = '× ' + l.qty; row.appendChild(q);
+      var q = document.createElement('div'); q.className = 'line-qty' + (l.qty > HIGH_QTY ? ' hi' : ''); q.textContent = '× ' + l.qty; row.appendChild(q);
     }
     return row;
   }
