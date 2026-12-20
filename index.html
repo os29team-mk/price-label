@@ -53,6 +53,12 @@
   .btn-del { background: none; color: #8c959f; font-size: 20px; padding: 4px 8px; line-height: 1; }
   .btn-del:hover { color: #b8312f; }
 
+  #found { min-height: 22px; margin-top: 6px; font-size: 14px; line-height: 1.4; }
+  #found.ok { color: #1a7f37; }
+  #found.ok b { color: #1f2328; font-variant-numeric: tabular-nums; }
+  #found.nf { color: #b8312f; font-weight: 600; }
+  #found.loading { color: #8c959f; }
+  input.nf { border-color: #b8312f; background: #fff5f5; }
   #reader { width: 100%; margin-top: 10px; border-radius: 3px; overflow: hidden; }
 
   /* ---------- List ---------- */
@@ -95,6 +101,7 @@
           <input id="code" inputmode="numeric" autocomplete="off" autofocus placeholder="Barcode / Item">
           <button class="btn-scan" id="btnScan" type="button" title="สแกนด้วยกล้อง">📷</button>
         </div>
+        <div id="found"></div>
         <div id="reader"></div>
       </div>
       <div class="field">
@@ -125,7 +132,7 @@
   var API_URL = 'https://script.google.com/macros/s/AKfycbwIIPZdrtbvUcKT9mg-fbypZuB3LtA8cOqRoPSDSTeZSbg_-UUCj6hOTBAcyujRoRq0/exec';
   var MAX_LINES = 20;
 
-  var lines = [];   // [{ code: ที่พิมพ์/สแกน, item: Item 6 หลัก (ถ้าแปลงได้), name, qty, status }]
+  var lines = [];   // [{ code: ที่พิมพ์/สแกน, item: Item 6 หลัก, name, qty }]
   var scanner = null;
   var $ = function (id) { return document.getElementById(id); };
 
@@ -139,60 +146,109 @@
   render();
   $('code').focus();
 
-  // ---------- input: รหัส -> Enter -> จำนวน -> Enter = เพิ่ม ----------
-  function setCode(code) {
-    code = String(code || '').replace(/\s+/g, '');
-    $('code').value = code;
-    if (code) { $('qty').focus(); $('qty').select(); }
+  // ---------- ค้นหาข้อมูลสินค้า (แคชไว้ ไม่ต้องถามซ้ำ) ----------
+  var cache = {};            // code -> {item, name, loc} | null
+  var pending = {};          // code -> Promise
+  function lookup(code) {
+    if (code in cache) return Promise.resolve(cache[code]);
+    if (pending[code]) return pending[code];
+    pending[code] = api({ action: 'lookup', code: code })
+      .then(function (it) { cache[code] = it || null; delete pending[code]; return cache[code]; })
+      .catch(function (e) { delete pending[code]; throw e; });
+    return pending[code];
   }
+
+  var cur = { code: '', it: null, status: '' };   // สถานะของรหัสในช่อง Item ตอนนี้
+
+  function showFound(status, html) {
+    var f = $('found');
+    f.className = status; f.innerHTML = html || '';
+    $('code').classList.toggle('nf', status === 'nf');
+  }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  /**
+   * ตรวจรหัสในช่อง Item
+   * fromScan = true : มาจากการสแกน -> พบ = ไปช่องจำนวน / ไม่พบ = "ไม่พบข้อมูล กรุณาใส่ Item"
+   * goNext   = true : กด Enter -> พบแล้วไปช่องจำนวน
+   */
+  function check(code, opt) {
+    opt = opt || {};
+    code = String(code || '').replace(/\s+/g, '');
+    cur = { code: code, it: null, status: code ? 'loading' : '' };
+    if (!code) { showFound('', ''); return Promise.resolve(null); }
+    showFound('loading', 'กำลังค้นหา...');
+    return lookup(code).then(function (it) {
+      if ($('code').value.replace(/\s+/g, '') !== code) return;   // ผู้ใช้พิมพ์ต่อไปแล้ว
+      cur.it = it; cur.status = it ? 'ok' : 'nf';
+      if (it) {
+        showFound('ok', '✔ Item <b>' + esc(it.item) + '</b> · ' + esc(it.name || ''));
+        if (opt.goNext) { $('qty').focus(); $('qty').select(); }
+      } else {
+        showFound('nf', opt.fromScan ? '✘ ไม่พบข้อมูล กรุณาใส่ Item' : '✘ ไม่พบข้อมูลสินค้า ' + esc(code));
+        $('code').focus(); $('code').select();
+      }
+      return it;
+    }).catch(function (e) {
+      cur.status = 'err';
+      showFound('nf', 'เชื่อมต่อระบบไม่ได้: ' + esc(e.message));
+    });
+  }
+
+  // พิมพ์เอง: หยุดพิมพ์ครู่หนึ่ง (หรือครบ 6 / 13 หลัก) -> แสดงข้อมูล
+  var typeTimer;
+  $('code').addEventListener('input', function () {
+    clearTimeout(typeTimer);
+    var v = this.value.replace(/\s+/g, '');
+    cur = { code: v, it: null, status: '' };
+    if (!v) { showFound('', ''); return; }
+    showFound('', '');
+    var wait = (v.length === 6 || v.length === 13) ? 150 : 700;
+    if (v.length >= 3) typeTimer = setTimeout(function () { check(v); }, wait);
+  });
   $('code').addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { e.preventDefault(); setCode(this.value); }
+    if (e.key === 'Enter') { e.preventDefault(); clearTimeout(typeTimer); check(this.value, { goNext: true }); }
   });
   $('qty').addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); addLine(); }
   });
   $('btnAdd').addEventListener('click', addLine);
 
-  function keyOf(l) { return l.item || l.code; }
+  /** ผลสแกนจากกล้อง */
+  function setCode(code) {
+    code = String(code || '').replace(/\s+/g, '');
+    $('code').value = code;
+    check(code, { fromScan: true, goNext: true });
+  }
 
   function addLine() {
     var code = $('code').value.replace(/\s+/g, '');
     var qty = parseInt($('qty').value, 10);
-    if (!code) { toast('กรุณาสแกนหรือพิมพ์รหัสสินค้า', true); $('code').focus(); return; }
+    if (!code) { showFound('nf', '✘ กรุณาสแกนหรือใส่ Item'); $('code').focus(); return; }
     if (!(qty > 0)) { toast('จำนวนต้องมากกว่า 0', true); $('qty').focus(); return; }
 
-    var exist = lines.filter(function (l) { return l.code === code || l.item === code; })[0];
+    // ยังไม่ได้ตรวจ / กำลังตรวจ -> ตรวจก่อนแล้วค่อยเพิ่ม
+    if (cur.code !== code || cur.status === 'loading' || cur.status === '') {
+      clearTimeout(typeTimer);
+      check(code).then(function (it) { if (it) addLine(); });
+      return;
+    }
+    if (cur.status !== 'ok') {
+      showFound('nf', '✘ ไม่พบข้อมูลสินค้า ' + esc(code) + ' กรุณาตรวจสอบ Item');
+      $('code').focus(); $('code').select();
+      return;
+    }
+
+    var it = cur.it;
+    var exist = lines.filter(function (l) { return l.item === it.item; })[0];
     if (exist) exist.qty += qty;
     else if (lines.length >= MAX_LINES) { toast('ครบ ' + MAX_LINES + ' รายการแล้ว กรุณากดส่งก่อน', true); return; }
-    else {
-      var line = { code: code, item: '', name: '', qty: qty, status: 'loading' };
-      lines.push(line);
-      // แปลงบาร์โค้ด -> Item 6 หลัก และดึงชื่อสินค้า
-      api({ action: 'lookup', code: code })
-        .then(function (it) {
-          if (it) { line.item = it.item; line.name = it.name; line.status = 'ok'; }
-          else line.status = 'nf';
-          mergeSame(line);
-          render();
-        })
-        .catch(function () { line.status = 'err'; render(); });
-    }
+    else lines.push({ code: code, item: it.item, name: it.name, qty: qty });
+
     $('code').value = ''; $('qty').value = 1;
+    cur = { code: '', it: null, status: '' }; showFound('', '');
     render();
     $('code').focus();
-  }
-
-  /** ถ้าบาร์โค้ดกับ Item เป็นสินค้าเดียวกัน รวมเป็นบรรทัดเดียว */
-  function mergeSame(line) {
-    if (lines.indexOf(line) < 0) return;
-    for (var i = 0; i < lines.length; i++) {
-      var o = lines[i];
-      if (o !== line && keyOf(o) === keyOf(line)) {
-        o.qty += line.qty;
-        lines.splice(lines.indexOf(line), 1);
-        return;
-      }
-    }
   }
 
   function render() {
@@ -207,10 +263,7 @@
       var td = document.createElement('td');
       var a = document.createElement('div'); a.className = 'item'; a.textContent = l.item || l.code; td.appendChild(a);
       var d = document.createElement('div'); d.className = 'desc';
-      if (l.status === 'loading') d.textContent = 'กำลังค้นหา...';
-      else if (l.status === 'nf') { d.textContent = 'ไม่พบในระบบ (จะส่งตามรหัสที่ใส่)'; d.classList.add('nf'); }
-      else if (l.status === 'err') d.textContent = '-';
-      else d.textContent = l.name;
+      d.textContent = l.name;
       td.appendChild(d);
       if (l.item && l.item !== l.code) {
         var s = document.createElement('div'); s.className = 'scanned'; s.textContent = 'Barcode ' + l.code; td.appendChild(s);
