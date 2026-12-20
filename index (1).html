@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#b8312f">
+<title>Rail Card Request</title>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #eef0f3; color: #1f2328; }
+  body { font-family: "Segoe UI", Roboto, "Noto Sans Thai", Tahoma, sans-serif; font-size: 16px; }
+
+  /* ---------- Header ---------- */
+  header {
+    background: linear-gradient(180deg, #c8403b 0%, #a92b28 100%);
+    color: #fff; padding: 14px 16px 12px; border-bottom: 3px solid #7f1d1b;
+  }
+  header .sys { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; opacity: .85; }
+  header h1 { margin: 2px 0 0; font-size: 22px; font-weight: 700; letter-spacing: .01em; }
+
+  main { max-width: 560px; margin: 0 auto; padding: 14px 12px 90px; }
+
+  /* ---------- Form panel ---------- */
+  .panel { background: #fff; border: 1px solid #d0d5dc; border-radius: 4px; margin-bottom: 14px; }
+  .panel-title {
+    font-size: 13px; font-weight: 600; color: #57606a; text-transform: uppercase; letter-spacing: .06em;
+    padding: 9px 14px; border-bottom: 1px solid #e3e6ea; background: #f7f8fa;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .panel-body { padding: 14px; }
+  .field { margin-bottom: 12px; }
+  .field:last-child { margin-bottom: 0; }
+  label { display: block; font-size: 14px; color: #57606a; margin-bottom: 5px; }
+  .input-row { display: flex; gap: 8px; }
+  input {
+    width: 100%; font-size: 20px; padding: 11px 12px; color: #1f2328;
+    border: 1px solid #8c959f; border-radius: 3px; background: #fff; font-family: inherit;
+  }
+  input:focus { outline: none; border-color: #b8312f; box-shadow: 0 0 0 3px rgba(184,49,47,.18); }
+  #code { letter-spacing: .04em; }
+  #qty { width: 110px; flex: 0 0 110px; text-align: center; }
+
+  button { font-family: inherit; font-size: 16px; font-weight: 600; border-radius: 3px; cursor: pointer; border: 1px solid transparent; }
+  .btn-scan { flex: 0 0 54px; background: #f3f4f6; border-color: #8c959f; font-size: 20px; }
+  .btn-add { flex: 1; background: #24292f; color: #fff; padding: 12px; }
+  .btn-add:active { background: #000; }
+  .btn-submit {
+    width: 100%; background: #b8312f; color: #fff; font-size: 18px; padding: 15px; letter-spacing: .02em;
+    border-color: #7f1d1b;
+  }
+  .btn-submit:disabled { background: #d6a3a2; border-color: #d6a3a2; cursor: default; }
+  .btn-del { background: none; color: #8c959f; font-size: 20px; padding: 4px 8px; line-height: 1; }
+  .btn-del:hover { color: #b8312f; }
+
+  #reader { width: 100%; margin-top: 12px; display: none; background: #000; border-radius: 3px; overflow: hidden; }
+  #reader.on { display: block; min-height: 220px; }
+  #reader video { width: 100% !important; display: block; }
+
+  /* ---------- List ---------- */
+  #count { font-weight: 600; color: #1f2328; text-transform: none; letter-spacing: 0; }
+  #count.full { color: #b8312f; }
+  table { width: 100%; border-collapse: collapse; }
+  th { font-size: 12px; font-weight: 600; color: #57606a; text-align: left; padding: 8px 14px; border-bottom: 1px solid #e3e6ea; }
+  th.num, td.num { text-align: right; }
+  td { padding: 10px 14px; border-bottom: 1px solid #eef0f3; vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  .item { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .desc { font-size: 13px; color: #57606a; margin-top: 2px; }
+  .desc.nf { color: #b8312f; }
+  .scanned { font-size: 12px; color: #8c959f; margin-top: 1px; font-variant-numeric: tabular-nums; }
+  .q { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .empty { text-align: center; color: #8c959f; padding: 22px 14px; font-size: 14px; }
+
+  footer { text-align: center; font-size: 12px; color: #8c959f; margin-top: 18px; }
+
+  #msg {
+    position: fixed; left: 12px; right: 12px; bottom: 14px; max-width: 536px; margin: 0 auto;
+    padding: 13px 14px; border-radius: 3px; color: #fff; text-align: center; font-size: 15px;
+    display: none; box-shadow: 0 4px 14px rgba(0,0,0,.2);
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="sys">Store Inventory</div>
+  <h1>Rail Card Request</h1>
+</header>
+
+<main>
+  <section class="panel">
+    <div class="panel-title">ขอป้ายราคา</div>
+    <div class="panel-body">
+      <div class="field">
+        <label for="code">Scan Barcode or Item:</label>
+        <div class="input-row">
+          <input id="code" inputmode="numeric" autocomplete="off" autofocus placeholder="Barcode / Item">
+          <button class="btn-scan" id="btnScan" type="button" title="สแกนด้วยกล้อง">📷</button>
+        </div>
+        <div id="reader"></div>
+      </div>
+      <div class="field">
+        <label for="qty">Quantity:</label>
+        <div class="input-row">
+          <input id="qty" type="number" inputmode="numeric" min="1" value="1">
+          <button class="btn-add" id="btnAdd" type="button">+ เพิ่มรายการ</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-title">รายการที่จะส่ง <span id="count"></span></div>
+    <table>
+      <thead><tr><th>Item</th><th class="num">จำนวน</th><th style="width:40px"></th></tr></thead>
+      <tbody id="list"></tbody>
+    </table>
+  </section>
+
+  <button class="btn-submit" id="btnSubmit" type="button">ส่งคำขอ</button>
+  <footer>Rail Card Request · ระบบขอป้ายราคา</footer>
+</main>
+<div id="msg"></div>
+
+<script>
+  // ===== ตั้งค่า: วาง Web app URL ของ Apps Script (ลงท้าย /exec) =====
+  var API_URL = 'https://script.google.com/macros/s/AKfycbwIIPZdrtbvUcKT9mg-fbypZuB3LtA8cOqRoPSDSTeZSbg_-UUCj6hOTBAcyujRoRq0/exec';
+  var MAX_LINES = 20;
+
+  var lines = [];   // [{ code: ที่พิมพ์/สแกน, item: Item 6 หลัก (ถ้าแปลงได้), name, qty, status }]
+  var scanner = null;
+  var $ = function (id) { return document.getElementById(id); };
+
+  /** เรียก Apps Script API (text/plain เพื่อเลี่ยง CORS preflight) */
+  function api(body) {
+    return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (!j.ok) throw new Error(j.error || 'เกิดข้อผิดพลาด'); return j.data; });
+  }
+
+  render();
+  $('code').focus();
+
+  // ---------- input: รหัส -> Enter -> จำนวน -> Enter = เพิ่ม ----------
+  function setCode(code) {
+    code = String(code || '').replace(/\s+/g, '');
+    $('code').value = code;
+    if (code) { $('qty').focus(); $('qty').select(); }
+  }
+  $('code').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); setCode(this.value); }
+  });
+  $('qty').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); addLine(); }
+  });
+  $('btnAdd').addEventListener('click', addLine);
+
+  function keyOf(l) { return l.item || l.code; }
+
+  function addLine() {
+    var code = $('code').value.replace(/\s+/g, '');
+    var qty = parseInt($('qty').value, 10);
+    if (!code) { toast('กรุณาสแกนหรือพิมพ์รหัสสินค้า', true); $('code').focus(); return; }
+    if (!(qty > 0)) { toast('จำนวนต้องมากกว่า 0', true); $('qty').focus(); return; }
+
+    var exist = lines.filter(function (l) { return l.code === code || l.item === code; })[0];
+    if (exist) exist.qty += qty;
+    else if (lines.length >= MAX_LINES) { toast('ครบ ' + MAX_LINES + ' รายการแล้ว กรุณากดส่งก่อน', true); return; }
+    else {
+      var line = { code: code, item: '', name: '', qty: qty, status: 'loading' };
+      lines.push(line);
+      // แปลงบาร์โค้ด -> Item 6 หลัก และดึงชื่อสินค้า
+      api({ action: 'lookup', code: code })
+        .then(function (it) {
+          if (it) { line.item = it.item; line.name = it.name; line.status = 'ok'; }
+          else line.status = 'nf';
+          mergeSame(line);
+          render();
+        })
+        .catch(function () { line.status = 'err'; render(); });
+    }
+    $('code').value = ''; $('qty').value = 1;
+    render();
+    $('code').focus();
+  }
+
+  /** ถ้าบาร์โค้ดกับ Item เป็นสินค้าเดียวกัน รวมเป็นบรรทัดเดียว */
+  function mergeSame(line) {
+    if (lines.indexOf(line) < 0) return;
+    for (var i = 0; i < lines.length; i++) {
+      var o = lines[i];
+      if (o !== line && keyOf(o) === keyOf(line)) {
+        o.qty += line.qty;
+        lines.splice(lines.indexOf(line), 1);
+        return;
+      }
+    }
+  }
+
+  function render() {
+    var tb = $('list'); tb.innerHTML = '';
+    if (!lines.length) {
+      var tr0 = document.createElement('tr'), td0 = document.createElement('td');
+      td0.colSpan = 3; td0.className = 'empty'; td0.textContent = 'ยังไม่มีรายการ';
+      tr0.appendChild(td0); tb.appendChild(tr0);
+    }
+    lines.forEach(function (l, i) {
+      var tr = document.createElement('tr');
+      var td = document.createElement('td');
+      var a = document.createElement('div'); a.className = 'item'; a.textContent = l.item || l.code; td.appendChild(a);
+      var d = document.createElement('div'); d.className = 'desc';
+      if (l.status === 'loading') d.textContent = 'กำลังค้นหา...';
+      else if (l.status === 'nf') { d.textContent = 'ไม่พบในระบบ (จะส่งตามรหัสที่ใส่)'; d.classList.add('nf'); }
+      else if (l.status === 'err') d.textContent = '-';
+      else d.textContent = l.name;
+      td.appendChild(d);
+      if (l.item && l.item !== l.code) {
+        var s = document.createElement('div'); s.className = 'scanned'; s.textContent = 'Barcode ' + l.code; td.appendChild(s);
+      }
+      tr.appendChild(td);
+      var q = document.createElement('td'); q.className = 'num q'; q.textContent = l.qty; tr.appendChild(q);
+      var x = document.createElement('td');
+      var del = document.createElement('button'); del.className = 'btn-del'; del.textContent = '✕'; del.title = 'ลบ';
+      del.onclick = function () { lines.splice(i, 1); render(); };
+      x.appendChild(del); tr.appendChild(x);
+      tb.appendChild(tr);
+    });
+    var total = lines.reduce(function (s, l) { return s + l.qty; }, 0);
+    $('count').textContent = lines.length + '/' + MAX_LINES + ' รายการ · ' + total + ' ป้าย';
+    $('count').className = lines.length >= MAX_LINES ? 'full' : '';
+    $('btnSubmit').disabled = !lines.length;
+  }
+
+  // ---------- submit ----------
+  $('btnSubmit').addEventListener('click', function () {
+    var btn = this; btn.disabled = true; btn.textContent = 'กำลังส่ง...';
+    api({ action: 'submit', lines: lines.map(function (l) { return { code: l.code, qty: l.qty }; }) })
+      .then(function (r) {
+        lines = []; render();
+        btn.textContent = 'ส่งคำขอ';
+        $('code').focus();
+        toast('ส่งคำขอสำเร็จ ' + r.count + ' รายการ (' + r.totalQty + ' ป้าย)');
+      })
+      .catch(function (e) {
+        btn.disabled = false; btn.textContent = 'ส่งคำขอ';
+        toast('ส่งไม่สำเร็จ: ' + e.message, true);
+      });
+  });
+
+  // ---------- scanner (กล้อง) ----------
+  var FORMATS = typeof Html5QrcodeSupportedFormats === 'undefined' ? [] : [
+    Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8,
+    Html5QrcodeSupportedFormats.CODE_128, Html5QrcodeSupportedFormats.CODE_39,
+    Html5QrcodeSupportedFormats.UPC_A, Html5QrcodeSupportedFormats.UPC_E,
+    Html5QrcodeSupportedFormats.ITF, Html5QrcodeSupportedFormats.QR_CODE
+  ];
+
+  $('btnScan').addEventListener('click', startScan);
+
+  function setReaderText(t) {
+    var r = $('reader');
+    r.innerHTML = '';
+    var d = document.createElement('div');
+    d.style.cssText = 'color:#fff;padding:24px 16px;text-align:center;font-size:15px;line-height:1.5';
+    d.textContent = t; r.appendChild(d);
+  }
+
+  function withTimeout(p, ms) {
+    return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { rej(new Error('TIMEOUT')); }, ms); })]);
+  }
+
+  function startScan() {
+    if (scanner) { stopScan(); return; }
+    if (typeof Html5Qrcode === 'undefined') { toast('โหลดตัวสแกนไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วรีเฟรชหน้า', true); return; }
+    if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      toast('เบราว์เซอร์นี้เปิดกล้องไม่ได้ ให้เปิดลิงก์ใน Chrome หรือ Safari', true); return;
+    }
+    $('reader').classList.add('on');
+    setReaderText('กำลังเปิดกล้อง… ถ้ามีหน้าต่างถามสิทธิ์ ให้กด "อนุญาต"');
+    $('btnScan').textContent = '✕';
+    scanner = 'starting';
+
+    // 1) ขอสิทธิ์กล้อง + หากล้องหลัง
+    withTimeout(Html5Qrcode.getCameras(), 15000)
+      .then(function (cams) {
+        if (scanner !== 'starting') return;   // ผู้ใช้กดปิดไปแล้ว
+        if (!cams || !cams.length) throw new Error('NotFound');
+        var back = cams.filter(function (c) { return /back|rear|environment|หลัง/i.test(c.label); });
+        var cam = (back.length ? back[back.length - 1] : cams[cams.length - 1]).id;
+        $('reader').innerHTML = '';
+        var s = new Html5Qrcode('reader', { formatsToSupport: FORMATS, verbose: false });
+        scanner = s;
+        // 2) เริ่มสแกน
+        return withTimeout(s.start(
+          cam,
+          { fps: 15, qrbox: function (w, h) { return { width: Math.max(100, Math.floor(w * 0.9)), height: Math.max(60, Math.floor(Math.min(h, w) * 0.45)) }; } },
+          function (text) {
+            if (navigator.vibrate) navigator.vibrate(100);
+            stopScan();
+            setCode(text);
+          },
+          function () {}
+        ), 15000);
+      })
+      .then(function () { if (scanner && scanner !== 'starting') $('reader').scrollIntoView({ behavior: 'smooth', block: 'center' }); })
+      .catch(function (err) {
+        stopScan();
+        var m = String(err && (err.name || err.message || err));
+        var why = /TIMEOUT/.test(m) ? 'ยังไม่ได้รับสิทธิ์กล้อง กรุณากด "อนุญาต" หรือเปิดสิทธิ์กล้องให้ Chrome แล้วลองใหม่'
+                : /NotAllowed|Permission|NotSupported|Security/i.test(m) ? 'ไม่ได้อนุญาตให้ใช้กล้อง (แตะไอคอนหน้าลิงก์ → สิทธิ์ → กล้อง → อนุญาต)'
+                : /NotFound|Overconstrained|not found/i.test(m) ? 'ไม่พบกล้องในเครื่องนี้'
+                : /NotReadable|Could not start|in use/i.test(m) ? 'กล้องถูกแอปอื่นใช้อยู่ ปิดแอปกล้อง/แอปอื่นแล้วลองใหม่' : m;
+        toast('เปิดกล้องไม่ได้: ' + why, true);
+      });
+  }
+
+  function stopScan() {
+    var s = scanner; scanner = null;
+    $('btnScan').textContent = '📷';
+    $('reader').classList.remove('on');
+    if (s && s !== 'starting') {
+      s.stop().then(function () { s.clear(); }).catch(function () { try { s.clear(); } catch (e) {} $('reader').innerHTML = ''; });
+    } else { $('reader').innerHTML = ''; }
+  }
+
+  // ---------- toast ----------
+  var toastTimer;
+  function toast(text, isErr) {
+    var m = $('msg'); m.textContent = text;
+    m.style.background = isErr ? '#b8312f' : '#1a7f37'; m.style.display = 'block';
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { m.style.display = 'none'; }, isErr ? 6000 : 2600);
+  }
+</script>
+</body>
+</html>
