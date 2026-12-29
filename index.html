@@ -382,6 +382,11 @@
       if ($('code').value.replace(/\s+/g, '') !== code) return;   // ผู้ใช้พิมพ์ต่อไปแล้ว
       if (mode === 'SIGN') return signResult(code, it, opt);
       cur.it = it; cur.status = it ? 'ok' : 'nf';
+      if (it && (opt.fromScan || opt.goNext) && it.item !== code) {
+        // สแกน/ยิงบาร์โค้ด -> แปลงเป็น Item แล้วใส่ลงช่อง (เก็บบาร์โค้ดไว้แสดงในรายการ)
+        $('code').value = it.item;
+        cur.code = it.item; cur.scan = code;
+      }
       if (it) {
         showFound('ok', '<span class="chip">' + esc(it.item) + '</span>' + esc(it.name || ''));
         if (opt.goNext) { $('qty').focus(); $('qty').select(); }
@@ -401,7 +406,7 @@
     if (opt.fromScan) {
       if (it && /^\d{1,6}$/.test(it.item)) {          // สแกน -> แปลงเป็น Item ไม่เกิน 6 หลัก
         $('code').value = it.item;
-        cur = { code: it.item, it: it, status: 'ok' };
+        cur = { code: it.item, it: it, status: 'ok', scan: it.item !== code ? code : '' };
         showFound('ok', '<span class="chip">' + esc(it.item) + '</span>' + esc(it.name || ''));
         $('qty').focus(); $('qty').select();
         return it;
@@ -425,14 +430,19 @@
 
   // พิมพ์เอง: หยุดพิมพ์ครู่หนึ่ง (หรือครบ 6 / 13 หลัก) -> แสดงข้อมูล
   var typeTimer;
+  // ตรวจจับเครื่องยิงบาร์โค้ด (พิมพ์เร็วมากแล้วกด Enter) -> ถือว่าเป็นการสแกน
+  var keyTimes = [];
   $('code').addEventListener('input', function () {
+    var now = Date.now();
+    if (!this.value) keyTimes = []; else keyTimes.push(now);
+    if (keyTimes.length > 20) keyTimes.shift();
     clearTimeout(typeTimer);
     var v = this.value.replace(/\s+/g, '');
     cur = { code: v, it: null, status: '' };
     if (!v) { showFound('', ''); return; }
     showFound('', '');
     if (mode === 'SIGN') {   // Signage: เกิน 6 หลัก = เตือนทันที / ครบ 6 หลัก = ตรวจ
-      if (v.length > 6 || /\D/.test(v)) check(v);
+      if (v.length > 6 || /\D/.test(v)) typeTimer = setTimeout(function () { check(v); }, 300);   // รอเผื่อเป็นเครื่องยิงบาร์โค้ด (จะกด Enter ตามมา)
       else if (catalog && catalog[v]) check(v);
       else if (v.length === 6) typeTimer = setTimeout(function () { check(v); }, 250);
       return;
@@ -449,7 +459,13 @@
     if (v.length >= 3) typeTimer = setTimeout(function () { check(v); }, wait);
   });
   $('code').addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { e.preventDefault(); clearTimeout(typeTimer); check(this.value, { goNext: true }); }
+    if (e.key === 'Enter') {
+      e.preventDefault(); clearTimeout(typeTimer);
+      var v = this.value.replace(/\s+/g, ''), n = keyTimes.length;
+      var fast = n >= 8 && v.length >= 8 && (keyTimes[n - 1] - keyTimes[0]) / (n - 1) < 40;   // เฉลี่ย < 40ms ต่อตัว
+      keyTimes = [];
+      check(this.value, { goNext: true, fromScan: fast });
+    }
   });
   $('qty').addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); addLine(); }
@@ -493,7 +509,7 @@
     var exist = lines.filter(function (l) { return l.item === it.item && l.size === size; })[0];
     if (exist) { exist.qty += qty; flash = exist.item; }
     else if (MAX_LINES && lines.length >= MAX_LINES) { toast('ครบ ' + MAX_LINES + ' รายการแล้ว กรุณากดส่งก่อน', true); return; }
-    else { lines.unshift({ code: code, item: it.item, name: it.name, qty: qty, size: size }); flash = it.item; }
+    else { lines.unshift({ code: cur.scan || code, item: it.item, name: it.name, qty: qty, size: size }); flash = it.item; }
 
     $('code').value = ''; $('qty').value = 1; markQty();
     cur = { code: '', it: null, status: '' }; showFound('', '');
