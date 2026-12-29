@@ -591,7 +591,6 @@
     if (l.price) { var pt = document.createElement('span'); pt.className = 'size-tag' + (l.price === 'Slab Price' ? ' slab' : ''); pt.textContent = l.price === 'Slab Price' ? 'Slab Price' : 'Normal'; a.appendChild(pt); }
     info.appendChild(a);
     var d = document.createElement('div'); d.className = 'line-name'; d.textContent = l.name || (l.size ? 'ไม่พบข้อมูลในระบบ' : '-'); info.appendChild(d);
-    if (l.code !== l.item) { var c = document.createElement('div'); c.className = 'line-code'; c.textContent = 'Barcode ' + l.code; info.appendChild(c); }
     row.appendChild(info);
     if (editable) {
       var st = document.createElement('div'); st.className = 'stepper';
