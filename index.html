@@ -131,6 +131,38 @@
   #reader video { display: block; }
   .scan-hint { text-align: center; color: rgba(255,255,255,.65); font-size: 14px; margin: 16px 20px 0; }
 
+  /* ---------- หน้าเลือกประเภท ---------- */
+  .home-h { font-size: 22px; margin: 10px 2px 4px; font-weight: 700; letter-spacing: -.01em; }
+  .home-p { margin: 0 2px 18px; color: var(--ink-2); font-size: 15px; }
+  .mode-card {
+    width: 100%; display: flex; align-items: center; gap: 14px; text-align: left;
+    background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 16px; margin-bottom: 12px;
+    transition: border-color .15s, transform .08s;
+  }
+  .mode-card:hover { border-color: var(--ink-3); }
+  .mode-card:active { transform: scale(.99); background: var(--field); }
+  .mode-ico { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; flex: none; }
+  .mode-ico.rc { background: var(--ink); color: #fff; }
+  .mode-ico.sign { background: #fff; color: var(--ink); border: 1.5px solid var(--ink); }
+  .mode-txt { flex: 1; min-width: 0; }
+  .mode-txt b { display: block; font-size: 18px; font-weight: 700; }
+  .mode-txt small { display: block; font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+  .mode-go { font-size: 26px; color: var(--ink-3); line-height: 1; }
+  .mode-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--field); color: var(--ink); font-size: 14px; font-weight: 600; padding: 8px 12px; border-radius: 999px; }
+  .mode-chip:active { background: var(--line); }
+  .mode-pill-row { margin: -4px 0 12px; }
+  .mode-pill { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .04em; padding: 4px 10px; border-radius: 999px; background: var(--ink); color: #fff; }
+  .mode-pill.sign { background: #fff; color: var(--ink); border: 1.5px solid var(--ink); }
+
+  /* ---------- ขนาดกระดาษ ---------- */
+  .size-box { margin-top: 6px; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .seg button { height: 48px; border-radius: 12px; background: var(--field); color: var(--ink-2); font-size: 17px; font-weight: 700; border: 1.5px solid transparent; }
+  .seg button.on { background: #fff; color: var(--ink); border-color: var(--ink); }
+  .size-tag { display: inline-block; margin-left: 8px; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 6px; border: 1px solid var(--ink); vertical-align: 2px; }
+  #found.warn { color: #b45309; font-weight: 500; }
+  #found.warn::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; }
+
   /* ---------- Toast ---------- */
   #msg {
     position: fixed; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom)); transform: translate(-50%, 12px); z-index: 60;
@@ -146,24 +178,49 @@
   <div class="top-row">
     <div class="brand">
       <div class="logo"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M2 4h2v16H2zm3 0h1v16H5zm2 0h2v16H7zm3 0h1v16h-1zm3 0h2v16h-2zm3 0h1v16h-1zm2 0h3v16h-3z"/></svg></div>
-      <div><small>Store Inventory</small><b>Rail Card Request</b></div>
+      <div><small id="modeLabel">Store Inventory</small><b>RC / Signage Request</b></div>
     </div>
+    <button class="mode-chip" id="btnMode" type="button" hidden>
+      <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M7 7h10l-3-3 1.4-1.4L21 8.2l-5.6 5.6L14 12.4l3-3H7V7zm10 10H7l3 3-1.4 1.4L3 15.8l5.6-5.6L10 11.6l-3 3h10V17z"/></svg>
+      เปลี่ยน
+    </button>
   </div>
-  <div class="tabs">
+  <div class="tabs" id="tabs" hidden>
     <button class="tab active" id="tabScan" type="button">ขอป้าย</button>
     <button class="tab" id="tabList" type="button">รายการที่จะส่ง <span class="badge" id="badge">0</span></button>
   </div>
 </div>
 
 <main>
+  <!-- ===== หน้าเลือกประเภท ===== -->
+  <div id="viewHome">
+    <h1 class="home-h">เลือกประเภทคำขอ</h1>
+    <p class="home-p">เลือกประเภทป้ายที่ต้องการขอ</p>
+    <button class="mode-card" type="button" data-mode="RC">
+      <span class="mode-ico rc">
+        <svg viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6zm2 0v12h14V6H5zm2 3h2v6H7V9zm3 0h1v6h-1V9zm2 0h2v6h-2V9zm3 0h1v6h-1V9zm2 0h1v6h-1V9z"/></svg>
+      </span>
+      <span class="mode-txt"><b>RailCard Request</b><small>ป้ายราคาชั้นวาง · สแกนบาร์โค้ดหรือใส่ Item</small></span>
+      <span class="mode-go">›</span>
+    </button>
+    <button class="mode-card" type="button" data-mode="SIGN">
+      <span class="mode-ico sign">
+        <svg viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm8 1.5V8h4.5L14 3.5zM7 12h10v2H7v-2zm0 4h10v2H7v-2zm0-8h5v2H7V8z"/></svg>
+      </span>
+      <span class="mode-txt"><b>Signage Request</b><small>ป้าย Signage · Item ไม่เกิน 6 หลัก · กระดาษ A4 / A3</small></span>
+      <span class="mode-go">›</span>
+    </button>
+  </div>
+
   <!-- ===== แท็บ: ขอป้าย ===== -->
-  <div id="viewScan">
+  <div id="viewScan" hidden>
     <div class="card">
+      <div class="mode-pill-row"><span class="mode-pill" id="modePill">RailCard</span></div>
       <div class="grid">
         <div>
-          <label for="code">Scan Barcode or Item</label>
+          <label for="code" id="codeLabel">Scan Barcode or Item</label>
           <div class="inp">
-            <input id="code" inputmode="numeric" autocomplete="off" autofocus placeholder="Barcode / Item">
+            <input id="code" inputmode="numeric" autocomplete="off" placeholder="Barcode / Item">
             <button class="scan-btn" id="btnScan" type="button" title="สแกนด้วยกล้อง">
               <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M4 4h4v2H6v2H4V4zm12 0h4v4h-2V6h-2V4zM4 16h2v2h2v2H4v-4zm14 2v-2h2v4h-4v-2h2zM7 8h1v8H7zm2 0h2v8H9zm3 0h1v8h-1zm2 0h2v8h-2zm3 0h1v8h-1z"/></svg>
             </button>
@@ -175,6 +232,13 @@
         </div>
       </div>
       <div id="found"></div>
+      <div class="size-box" id="sizeBox" hidden>
+        <label>ขนาดกระดาษ</label>
+        <div class="seg" id="sizeSeg">
+          <button type="button" data-size="A4" class="on">A4</button>
+          <button type="button" data-size="A3">A3</button>
+        </div>
+      </div>
       <button class="btn-add gbtn" id="btnAdd" type="button">
         <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg> เพิ่มรายการ
       </button>
@@ -190,7 +254,7 @@
   </div>
 </main>
 
-<div class="bottom">
+<div class="bottom" id="bottomBar" hidden>
   <div class="bottom-in">
     <button class="btn-send gbtn" id="btnSubmit" type="button" disabled>
       <span>ส่งคำขอ</span><small id="sendCount">ยังไม่มีรายการ</small>
@@ -229,7 +293,11 @@
   var MAX_LINES = 0;   // 0 = ไม่จำกัดจำนวนรายการ
   var HIGH_QTY = 5;    // จำนวนมากกว่านี้ = แสดงสีแดงเตือน
 
-  var lines = [];   // [{ code: ที่พิมพ์/สแกน, item: Item 6 หลัก, name, qty }]
+  // โหมด: RC = RailCard Request, SIGN = Signage Request (แต่ละโหมดมีรายการแยกกัน)
+  var mode = null;
+  var lists = { RC: [], SIGN: [] };
+  var lines = [];   // [{ code: ที่พิมพ์/สแกน, item: Item, name, qty, size }]
+  var paper = 'A4'; // ขนาดกระดาษ Signage
   var scanner = null;
   var $ = function (id) { return document.getElementById(id); };
 
@@ -241,7 +309,6 @@
   }
 
   render();
-  $('code').focus();
 
   // ---------- ข้อมูลสินค้าเก็บในเครื่อง: ค้นหาได้ทันที ----------
   // โหลดครั้งแรกจากระบบ แล้วเก็บไว้ในเครื่อง ครั้งต่อไปเปิดหน้าก็ใช้ได้เลย
@@ -303,9 +370,17 @@
     code = String(code || '').replace(/\s+/g, '');
     cur = { code: code, it: null, status: code ? 'loading' : '' };
     if (!code) { showFound('', ''); return Promise.resolve(null); }
+    // Signage: พิมพ์เองได้เฉพาะ Item ไม่เกิน 6 หลัก (บาร์โค้ดต้องใช้ปุ่มสแกน)
+    if (mode === 'SIGN' && !opt.fromScan && !/^\d{1,6}$/.test(code)) {
+      cur.status = 'bad';
+      showFound('nf', 'Signage ใส่ได้เฉพาะ Item ไม่เกิน 6 หลัก (บาร์โค้ด ให้กดปุ่มสแกน)');
+      if (opt.goNext) { $('code').focus(); $('code').select(); }
+      return Promise.resolve(null);
+    }
     if (!catalog) showFound('loading', 'กำลังค้นหา...');
     return lookup(code).then(function (it) {
       if ($('code').value.replace(/\s+/g, '') !== code) return;   // ผู้ใช้พิมพ์ต่อไปแล้ว
+      if (mode === 'SIGN') return signResult(code, it, opt);
       cur.it = it; cur.status = it ? 'ok' : 'nf';
       if (it) {
         showFound('ok', '<span class="chip">' + esc(it.item) + '</span>' + esc(it.name || ''));
@@ -321,6 +396,33 @@
     });
   }
 
+  /** ผลค้นหาในโหมด Signage */
+  function signResult(code, it, opt) {
+    if (opt.fromScan) {
+      if (it && /^\d{1,6}$/.test(it.item)) {          // สแกน -> แปลงเป็น Item ไม่เกิน 6 หลัก
+        $('code').value = it.item;
+        cur = { code: it.item, it: it, status: 'ok' };
+        showFound('ok', '<span class="chip">' + esc(it.item) + '</span>' + esc(it.name || ''));
+        $('qty').focus(); $('qty').select();
+        return it;
+      }
+      $('code').value = '';                               // ไม่พบ -> ให้คีย์ Item เอง
+      cur = { code: '', it: null, status: '' };
+      showFound('nf', 'ไม่พบข้อมูล กรุณาคีย์ Item เอง');
+      $('code').focus();
+      return null;
+    }
+    if (it) {
+      cur.it = it; cur.status = 'ok';
+      showFound('ok', '<span class="chip">' + esc(it.item) + '</span>' + esc(it.name || ''));
+    } else {                                              // พิมพ์เองแต่ไม่มีในระบบ -> เตือน แต่เพิ่มได้
+      cur.it = { item: code, name: '' }; cur.status = 'warn';
+      showFound('warn', 'ไม่พบข้อมูลในระบบ · ตรวจสอบเลข Item ให้ถูกต้องแล้วเพิ่มได้');
+    }
+    if (opt.goNext) { $('qty').focus(); $('qty').select(); }
+    return cur.it;
+  }
+
   // พิมพ์เอง: หยุดพิมพ์ครู่หนึ่ง (หรือครบ 6 / 13 หลัก) -> แสดงข้อมูล
   var typeTimer;
   $('code').addEventListener('input', function () {
@@ -329,6 +431,12 @@
     cur = { code: v, it: null, status: '' };
     if (!v) { showFound('', ''); return; }
     showFound('', '');
+    if (mode === 'SIGN') {   // Signage: เกิน 6 หลัก = เตือนทันที / ครบ 6 หลัก = ตรวจ
+      if (v.length > 6 || /\D/.test(v)) check(v);
+      else if (catalog && catalog[v]) check(v);
+      else if (v.length === 6) typeTimer = setTimeout(function () { check(v); }, 250);
+      return;
+    }
     if (catalog) {   // มีข้อมูลในเครื่อง -> แสดงทันทีขณะพิมพ์
       if (catalog[v] || v.length >= 13) check(v);                    // พบ = เขียวทันที / 13 หลักไม่พบ = แดง
       else {
@@ -369,23 +477,29 @@
       check(code).then(function (it) { if (it) addLine(); });
       return;
     }
-    if (cur.status !== 'ok') {
+    if (cur.status === 'bad') {
+      showFound('nf', 'Signage ใส่ได้เฉพาะ Item ไม่เกิน 6 หลัก (บาร์โค้ด ให้กดปุ่มสแกน)');
+      $('code').focus(); $('code').select();
+      return;
+    }
+    if (cur.status !== 'ok' && !(mode === 'SIGN' && cur.status === 'warn')) {
       showFound('nf', 'ไม่พบข้อมูลสินค้า ' + esc(code) + ' กรุณาตรวจสอบ Item');
       $('code').focus(); $('code').select();
       return;
     }
 
     var it = cur.it;
-    var exist = lines.filter(function (l) { return l.item === it.item; })[0];
+    var size = mode === 'SIGN' ? paper : '';
+    var exist = lines.filter(function (l) { return l.item === it.item && l.size === size; })[0];
     if (exist) { exist.qty += qty; flash = exist.item; }
     else if (MAX_LINES && lines.length >= MAX_LINES) { toast('ครบ ' + MAX_LINES + ' รายการแล้ว กรุณากดส่งก่อน', true); return; }
-    else { lines.unshift({ code: code, item: it.item, name: it.name, qty: qty }); flash = it.item; }
+    else { lines.unshift({ code: code, item: it.item, name: it.name, qty: qty, size: size }); flash = it.item; }
 
     $('code').value = ''; $('qty').value = 1; markQty();
     cur = { code: '', it: null, status: '' }; showFound('', '');
     render();
     bump();
-    toast('เพิ่ม ' + it.item + ' × ' + qty + (exist ? ' (รวม ' + exist.qty + ')' : ''));
+    toast('เพิ่ม ' + it.item + (size ? ' ' + size : '') + ' × ' + qty + (exist ? ' (รวม ' + exist.qty + ')' : ''));
     $('code').focus();
   }
 
@@ -400,8 +514,10 @@
   function lineRow(l, i, editable) {
     var row = document.createElement('div'); row.className = 'line' + (l.item === flash ? ' flash' : '');
     var info = document.createElement('div'); info.className = 'line-info';
-    var a = document.createElement('div'); a.className = 'line-item'; a.textContent = l.item; info.appendChild(a);
-    var d = document.createElement('div'); d.className = 'line-name'; d.textContent = l.name || '-'; info.appendChild(d);
+    var a = document.createElement('div'); a.className = 'line-item'; a.textContent = l.item;
+    if (l.size) { var sz = document.createElement('span'); sz.className = 'size-tag'; sz.textContent = l.size; a.appendChild(sz); }
+    info.appendChild(a);
+    var d = document.createElement('div'); d.className = 'line-name'; d.textContent = l.name || (l.size ? 'ไม่พบข้อมูลในระบบ' : '-'); info.appendChild(d);
     if (l.code !== l.item) { var c = document.createElement('div'); c.className = 'line-code'; c.textContent = 'Barcode ' + l.code; info.appendChild(c); }
     row.appendChild(info);
     if (editable) {
@@ -439,8 +555,44 @@
     setTimeout(function () { flash = ''; }, 0);
   }
 
+  // ---------- เลือกประเภท ----------
+  function setMode(m) {
+    mode = m; lines = lists[m];
+    var sign = m === 'SIGN';
+    $('modeLabel').textContent = sign ? 'Signage Request' : 'RailCard Request';
+    $('modePill').textContent = sign ? 'Signage' : 'RailCard';
+    $('modePill').classList.toggle('sign', sign);
+    $('codeLabel').textContent = sign ? 'Item (ไม่เกิน 6 หลัก)' : 'Scan Barcode or Item';
+    $('code').placeholder = sign ? 'Item' : 'Barcode / Item';
+    $('sizeBox').hidden = !sign;
+    $('code').value = ''; $('qty').value = 1; markQty();
+    cur = { code: '', it: null, status: '' }; showFound('', '');
+    $('viewHome').hidden = true;
+    $('tabs').hidden = false; $('bottomBar').hidden = false; $('btnMode').hidden = false;
+    render();
+    showTab('scan');
+  }
+  function goHome() {
+    if (scanner) stopScan();
+    $('viewHome').hidden = false; $('viewScan').hidden = true; $('viewList').hidden = true;
+    $('tabs').hidden = true; $('bottomBar').hidden = true; $('btnMode').hidden = true;
+    $('modeLabel').textContent = 'Store Inventory';
+    window.scrollTo(0, 0);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.mode-card'), function (b) {
+    b.onclick = function () { setMode(b.getAttribute('data-mode')); };
+  });
+  $('btnMode').onclick = goHome;
+  Array.prototype.forEach.call(document.querySelectorAll('#sizeSeg button'), function (b) {
+    b.onclick = function () {
+      paper = b.getAttribute('data-size');
+      Array.prototype.forEach.call(document.querySelectorAll('#sizeSeg button'), function (x) { x.classList.toggle('on', x === b); });
+    };
+  });
+
   // ---------- แท็บ ----------
   function showTab(name) {
+    if (!mode) return;
     $('viewScan').hidden = name !== 'scan';
     $('viewList').hidden = name !== 'list';
     $('tabScan').classList.toggle('active', name === 'scan');
@@ -454,7 +606,7 @@
   $('btnClear').onclick = function () {
     if (!lines.length) return;
     if (!confirm('ล้างรายการทั้งหมด ' + lines.length + ' รายการ?')) return;
-    lines = []; render();
+    lines = lists[mode] = []; render();
   };
 
   // ---------- ยืนยันก่อนส่ง ----------
@@ -462,7 +614,7 @@
     if (!lines.length) return;
     var box = $('confirmList'); box.innerHTML = '';
     lines.forEach(function (l, i) { box.appendChild(lineRow(l, i, false)); });
-    $('confirmSum').textContent = lines.length + ' รายการ · ' + totalQty() + ' ป้าย';
+    $('confirmSum').textContent = (mode === 'SIGN' ? 'Signage · ' : 'RailCard · ') + lines.length + ' รายการ · ' + totalQty() + ' ป้าย';
     $('modal').hidden = false;
     requestAnimationFrame(function () { $('modal').classList.add('open'); });
   });
@@ -475,9 +627,9 @@
 
   $('btnConfirm').addEventListener('click', function () {
     var btn = this; btn.disabled = true; btn.textContent = 'กำลังส่ง...';
-    api({ action: 'submit', lines: lines.map(function (l) { return { code: l.code, qty: l.qty }; }) })
+    api({ action: 'submit', type: mode, lines: lines.map(function (l) { return { code: l.code, qty: l.qty, size: l.size }; }) })
       .then(function (r) {
-        lines = []; render();
+        lines = lists[mode] = []; render();
         btn.disabled = false; btn.textContent = 'ยืนยันส่งคำขอ';
         closeModal(); showTab('scan');
         toast('✔ ส่งคำขอสำเร็จ ' + r.count + ' รายการ (' + r.totalQty + ' ป้าย)');
